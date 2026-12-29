@@ -3,16 +3,18 @@
 cavity-QED architectures and exact Poisson HBT integration-time bound T_{5sigma}
 to reject g^(2)(0) >= 0.5 (single-photon source) and g^(2)(0) >= 1 (nonclassicality).
 
-Produces data/results_t5.json using SymPy 1.14.0 + python-flint 0.9.0 (80-dps Arb).
+Revision 1 fix: Uses the exact T2 jitter-smeared value g2_meas_exact_3ps
+(0.9910583031836704...) loaded directly from data/results_t2.json rather than a
+rounded 0.992 placeholder.
+
+Produces data/results_t5.json using python-flint 0.9.0 (80-dps Arb).
 """
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 
 import flint
-import numpy as np
 
 flint.ctx.dps = 80
 HBAR_MEV_PS = flint.arb("0.6582119569509066")
@@ -29,15 +31,14 @@ def arb_str(x: flint.arb, digits: int = 24) -> str:
 
 def poisson_llr_z_score(mu_0: flint.arb, mu_s: flint.arb, r_null: flint.arb) -> flint.arb:
     """Exact profile-likelihood-ratio Z-score for testing H0: mu_0 / mu_s >= r_null
-    given observed/Asimov counts (mu_0, mu_s) from two independent Poisson bins!
+    given observed/Asimov counts (mu_0, mu_s) from two independent Poisson bins.
 
     Under H0: mu_0 = r * mu_s (equal exposure ratio r = r_null), MLE of mu_s is
       mu_s_hat = (mu_0 + mu_s) / (1 + r).
     Deviance:
       q = 2 * [ mu_0 * ln(mu_0 / (r * mu_s_hat)) + mu_s * ln(mu_s / mu_s_hat) ]
     For mu_0 / mu_s < r, Z = sqrt(q).
-    Note: for Asimov data mu_0 = g2 * mu_s, q scales strictly LINEARLY with mu_s!
-    So q = mu_s * q_unit(g2, r), and mu_s^{5sigma} = 25 / q_unit(g2, r)!
+    For Asimov data mu_0 = g2 * mu_s, q = mu_s * q_unit(g2, r), so mu_s^{5sigma} = 25 / q_unit(g2, r).
     """
     g2 = mu_0 / mu_s
     if float(g2) >= float(r_null):
@@ -49,9 +50,9 @@ def poisson_llr_z_score(mu_0: flint.arb, mu_s: flint.arb, r_null: flint.arb) -> 
     return (mu_s * q_unit).sqrt()
 
 
-def required_side_counts_arb(g2_true: float, r_null: float, z_target: float = 5.0) -> flint.arb:
-    g2 = flint.arb(f"{g2_true:.15g}")
-    rn = flint.arb(f"{r_null:.15g}")
+def required_side_counts_arb(g2_true: float | str | flint.arb, r_null: float | str | flint.arb, z_target: float = 5.0) -> flint.arb:
+    g2 = g2_true if isinstance(g2_true, flint.arb) else flint.arb(str(g2_true))
+    rn = r_null if isinstance(r_null, flint.arb) else flint.arb(str(r_null))
     if float(g2) >= float(rn):
         return flint.arb("inf")
     mu_s_hat = (1 + g2) / (1 + rn)
@@ -70,6 +71,10 @@ def exact_g2_n1_res(g_a: flint.arb, k_a: flint.arb, gm_a: flint.arb) -> flint.ar
 def main() -> None:
     out_path = Path("data/results_t5.json")
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    t2 = json.loads(Path("data/results_t2.json").read_text(encoding="utf-8"))
+    g2_3ps_val = float(t2["npcom_3ps_jitter"]["g2_meas_exact_3ps"])
+    g2_3ps_arb = flint.arb(repr(g2_3ps_val))
+    g2_n1_exact_arb = flint.arb(t2["benchmarks"][0]["g2_0_exact"])
 
     # 1. Exact 80-dps Arb physical checks for arXiv:2511.13236v1 (Hu et al., Adv. Sci. 2026)
     g_mos2_calc = flint.arb("7.36") * DEBYE_C_M * flint.arb("19e6") / E_CHG * 1000
@@ -102,7 +107,7 @@ def main() -> None:
         "Omega1_over_310_fig4": arb_str(flint.arb("208") / flint.arb("310"), 14),
     }
 
-    # 2. Certified 8-platform feasibility atlas (strictly tagging measured vs simulated vs theoretical!)
+    # 2. Certified 8-platform feasibility atlas (strictly tagging measured vs simulated vs theoretical)
     platforms = [
         {
             "id": "P1_NPoM_MB_2016",
@@ -203,20 +208,12 @@ def main() -> None:
             "cw_hbt_3ps_feasible": bool(float(tau_c_ps) >= 0.3),
         })
 
-    # 3. Exact Poisson HBT integration-time & statistical-significance table!
-    # Suppose total single-photon detection count rate per channel is R_det (counts/s)
-    # and HBT bin width is Delta_tau (s). Then accidental side-bin coincidence rate is:
-    #   R_side = R_det^2 * Delta_tau  (with 50:50 splitter already folded into R_det)
-    # Total side counts in integration time T: mu_s = R_side * T
-    # Required side counts for 5-sigma rejection of H0: g2 >= 0.5 or H0: g2 >= 1.0:
+    # 3. Exact Poisson HBT integration-time & statistical-significance table
     sig_table = []
-    for g2_obs in [0.05, 0.16, 0.30, 0.45, 0.60, 0.85, 0.99]:
-        mu_0p5 = required_side_counts_arb(g2_obs, 0.5, 5.0)
-        mu_1p0 = required_side_counts_arb(g2_obs, 1.0, 5.0)
-        # Example CW rates:
-        #   Low plasmonic (eta_r=0.0015 -> R_det=1e3 cps, dt=10 ps -> R_side=1e-5 s^-1)
-        #   Moderate hybrid (R_det=1e5 cps, dt=10 ps -> R_side=1e-1 s^-1)
-        #   Bright dielectric (R_det=1e6 cps, dt=50 ps -> R_side=50 s^-1)
+    for g2_obs in [0.05, 0.16, 0.30, 0.45, 0.60, 0.85, 0.99, g2_3ps_val]:
+        g2_a = g2_3ps_arb if g2_obs == g2_3ps_val else flint.arb(f"{g2_obs:.15g}")
+        mu_0p5 = required_side_counts_arb(g2_a, "0.5", 5.0)
+        mu_1p0 = required_side_counts_arb(g2_a, "1.0", 5.0)
         sig_table.append({
             "g2_meas": g2_obs,
             "mu_side_5sigma_vs_0p5": arb_str(mu_0p5, 14) if g2_obs < 0.5 else None,
@@ -226,22 +223,24 @@ def main() -> None:
             "T_5sigma_vs_1p0_bright_s": arb_str(mu_1p0 / flint.arb("50"), 12) if g2_obs < 1.0 else None,
         })
 
-    # Verify exact Poisson LLR Z-score at mu_s = mu_1p0 equals 5.000000000000!
-    mu_check_016 = required_side_counts_arb(0.16, 1.0, 5.0)
-    z_check = poisson_llr_z_score(flint.arb("0.16") * mu_check_016, mu_check_016, flint.arb("1.0"))
+    # Verify exact Poisson LLR Z-score at mu_s = mu_1p0 equals 5.000000000000
+    mu_016 = required_side_counts_arb("0.16", "1.0", 5.0)
+    z_check = poisson_llr_z_score(flint.arb("0.16") * mu_016, mu_016, flint.arb("1.0"))
     assert abs(float(z_check - 5)) < 1e-70
 
-    # Also check exact smear-induced integration-time penalty for NPcoM at 3 ps (g2_meas ~ 0.992!)
-    # Compare mu_side needed for g2=0.16 vs smeared g2=0.992!
-    mu_016 = required_side_counts_arb(0.16, 1.0, 5.0)
-    mu_0992 = required_side_counts_arb(0.992, 1.0, 5.0)
-    smear_time_penalty = mu_0992 / mu_016
+    # Exact smear-induced integration-time penalty using T2's exact 3 ps value (0.9910583031836704...)
+    mu_00908 = required_side_counts_arb(g2_n1_exact_arb, "1.0", 5.0)
+    mu_3ps = required_side_counts_arb(g2_3ps_arb, "1.0", 5.0)
+    z_check_3ps = poisson_llr_z_score(g2_3ps_arb * mu_3ps, mu_3ps, flint.arb("1.0"))
+    assert abs(float(z_check_3ps - 5)) < 1e-70
+    smear_penalty_016 = mu_3ps / mu_016
+    smear_penalty_00908 = mu_3ps / mu_00908
 
     cpp_ref = {
-        "mu_side_5sigma_g016_vs_050": arb_str(required_side_counts_arb(0.16, 0.5, 5.0)),
+        "mu_side_5sigma_g016_vs_050": arb_str(required_side_counts_arb("0.16", "0.5", 5.0)),
         "mu_side_5sigma_g016_vs_100": arb_str(mu_016),
-        "mu_side_5sigma_g0992_vs_100": arb_str(mu_0992),
-        "smear_penalty_ratio": arb_str(smear_time_penalty),
+        "mu_side_5sigma_g3ps_vs_100": arb_str(mu_3ps),
+        "smear_penalty_ratio": arb_str(smear_penalty_016),
         "g0_jagg_calc_meV": arb_str(g_jagg_calc),
         "V_eff_ratio_n1": arb_str(V_eff_from_60MVm_vac / flint.arb("55")),
     }
@@ -250,15 +249,25 @@ def main() -> None:
         "theorem": "T5",
         "title": "Certified 80-dps feasibility atlas across 8 real platforms and exact Poisson HBT 5-sigma integration-time bound",
         "precision_dps": 80,
+        "g2_meas_exact_3ps_used": repr(g2_3ps_val),
+        "mu_side_5sigma_g016_vs_1p0": arb_str(mu_016, 14),
+        "mu_side_5sigma_g00908_vs_1p0": arb_str(mu_00908, 14),
+        "mu_side_5sigma_g3ps_vs_1p0": arb_str(mu_3ps, 14),
+        "smear_penalty_016_to_3ps": arb_str(smear_penalty_016, 14),
+        "smear_penalty_00908_to_3ps": arb_str(smear_penalty_00908, 14),
         "npcom_2511_13236_arb_checks": npcom_2511_checks,
         "platform_atlas": atlas,
         "poisson_hbt_5sigma_table": sig_table,
-        "smear_penalty_016_to_0992": arb_str(smear_time_penalty, 14),
         "z_check_residual": arb_str(abs(z_check - 5), 12),
+        "z_check_3ps_residual": arb_str(abs(z_check_3ps - 5), 12),
         "cpp_reference": cpp_ref,
     }
     out_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"T5 DONE mu_016_vs_1={float(mu_016):.4f} mu_0992_vs_1={float(mu_0992):.1f} penalty={float(smear_time_penalty):.1f}x")
+    print(
+        f"T5 DONE g2_3ps={g2_3ps_val:.12f} mu_016_vs_1={float(mu_016):.4f} "
+        f"mu_3ps_vs_1={float(mu_3ps):.2f} penalty_016={float(smear_penalty_016):.2f}x "
+        f"penalty_00908={float(smear_penalty_00908):.2f}x"
+    )
 
 
 if __name__ == "__main__":

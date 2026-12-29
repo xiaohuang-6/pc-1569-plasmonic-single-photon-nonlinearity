@@ -4,9 +4,9 @@
   "audit_manual": 18,
   "cpp_max_rel_T1": 8.783e-14,
   "cpp_max_rel_T2": 4.984e-15,
-  "cpp_max_rel_T3": 0.0,
+  "cpp_max_rel_T3": 6.718e-13,
   "cpp_max_rel_T4": 1.567e-14,
-  "cpp_max_rel_T5": 5.695e-15,
+  "cpp_max_rel_T5": 2.403e-13,
   "manifest_files": 22,
   "problem": "PC-001569",
   "scope": "partial result",
@@ -16,6 +16,10 @@
   "t1_N2_hwhm_g2_0": 0.855492785417,
   "t2_npcom_3ps_g2_meas": 0.991058303184,
   "t3_ag_bowtie_delta_T": 0.174000970054,
+  "t3_bad_cavity_C2_s_at_mf": 0.692307503,
+  "t3_hyb_deph02_s_mf_win_hi": 0.9477863612,
+  "t3_hyb_deph02_s_mf_win_lo": 0.9894361566,
   "t4_C_hyb_max": 3.235966347957,
-  "t5_smear_penalty": 21082.18128773
+  "t5_mu_3ps_vs_1p0": 622562.053137,
+  "t5_smear_penalty": 16867.47161308
 }

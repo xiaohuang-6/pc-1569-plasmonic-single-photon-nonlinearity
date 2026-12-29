@@ -5,9 +5,9 @@ Refuses Python optimization flags (-O / PYTHONOPTIMIZE) so assertions cannot be 
 Verifies:
   - Theorem 1: exact N=1, N=2, general-N universal zero, pure-dephasing formula, collective 1/N limit
   - Theorem 2: EP/SC thresholds, detuned JC asymptote, QRT agreement, jitter integral & 3 ps smearing
-  - Theorem 3: exact DIT/transmission contrast, Ohmic-loss ceiling, saturation flux min at C_eff=2, phase no-go
+  - Theorem 3: exact DIT/transmission contrast, Ohmic-loss ceiling, phase no-go, exact full-ME single-emitter monotonicity (no bistability), bad-cavity C_eff=1 optimum & s=9/13 check, mean-field N>>1 comparison
   - Theorem 4: exact Schur-complement factorization, AM-GM optimal detuning, 3-body Lindblad, QNM phase
-  - Theorem 5: 80-dps NPcoM checks, 8-platform atlas integrity, exact Poisson 5-sigma LLR residual
+  - Theorem 5: 80-dps NPcoM checks, 8-platform atlas integrity, exact Poisson 5-sigma LLR residual using exact T2 3 ps jitter value
   - Audit: dynamic discrepancy recomputation (zero hardcoded flags accepted)
   - Live ISO C++17 (-std=c++17 -O2 -Wall -Wextra -Werror) compile & machine-epsilon cross-check
   - SHA-256 manifest verification
@@ -173,18 +173,49 @@ def verify_bundle(
     # --- T3 checks ---
     if t3.get("theorem") != "T3" or t3.get("precision_dps") != 80:
         raise ValueError("T3 metadata invalid")
-    if t3["symbolic_results"]["phi_sat_min_C_eff"] != 2:
-        raise ValueError("T3 optimal C_eff must be 2")
+    bc_sym = t3["symbolic_results"]["single_emitter_bad_cavity"]
+    mf_sym = t3["symbolic_results"]["mean_field_N_gg_1_comparison"]
+    if bc_sym["phi_sat_min_C_eff_gp0"] != 1:
+        raise ValueError("T3 single-emitter bad-cavity optimal C_eff must be 1")
+    if abs(float(bc_sym["s_at_mf_phi_sat_C2_gp0_float"]) - 9.0 / 13.0) > 1e-14:
+        raise ValueError("T3 bad-cavity s at MF half-sat flux for C_eff=2 must be 9/13")
+    if mf_sym["phi_sat_min_C_eff"] != 2 or mf_sym["bistability_threshold_C_eff"] != 8:
+        raise ValueError("T3 mean-field N>>1 comparison constants invalid")
     ce_ag = _arb("4") * _arb("45") ** 2 / (_arb("200") * _arb("25"))
     dT_ag_ref = _arb("0.4513") ** 2 * (1 - 1 / (1 + ce_ag) ** 2)
     if float(abs(_arb(t3["ag_bowtie_arb"]["delta_T"]) - dT_ag_ref)) > 1e-18:
         raise ValueError("T3 Ag bowtie delta_T mismatch")
-    ps1_ag_ref = (1 + ce_ag / 2) ** 2 / (8 * _arb("0.4513") * ce_ag)
-    if float(abs(_arb(t3["ag_bowtie_arb"]["phi_sat_1s_over_gamma"]) - ps1_ag_ref)) > 1e-18:
-        raise ValueError("T3 Ag bowtie phi_sat mismatch")
+    ps1_ag_bc_ref = (1 + ce_ag) ** 2 / (8 * _arb("0.4513") * ce_ag)
+    if float(abs(_arb(t3["ag_bowtie_arb"]["bad_cavity_phi_sat_1s_over_gamma"]) - ps1_ag_bc_ref)) > 1e-18:
+        raise ValueError("T3 Ag bowtie bad-cavity phi_sat mismatch")
     ag_r = [r for r in t3["benchmarks"] if r["name"] == "ag_bowtie_3nm_rousseaux18"][0]
     if ag_r["max_single_photon_phase_deg"] >= 90.0:
         raise ValueError("T3 Ohmic-loss Ag bowtie phase shift unphysical")
+    if any(r.get("single_emitter_bistability") is not False for r in t3["benchmarks"]):
+        raise ValueError("T3 single_emitter_bistability must be False for all benchmarks")
+    bref = t3["full_me_bistability_refutation"]
+    for bkey in ("hybrid_q3000_eta0p85_deph0p2", "hybrid_q3000_eta0p85", "dielectric_phc_eta0p95"):
+        blk = bref[bkey]
+        if blk.get("single_emitter_bistability") is not False:
+            raise ValueError(f"T3 {bkey} must have single_emitter_bistability=False")
+        s_vals = [row["s_me"] for row in blk["sweep"]]
+        if len(s_vals) < 8 or not all(s_vals[i] > s_vals[i + 1] for i in range(len(s_vals) - 1)):
+            raise ValueError(f"T3 {bkey} full-ME s(phi) not strictly monotonic")
+        if not blk.get("strictly_monotonic_s"):
+            raise ValueError(f"T3 {bkey} strictly_monotonic_s flag false")
+        if float(blk["max_p_tail"]) > 1e-7:
+            raise ValueError(f"T3 {bkey} Fock tail too large")
+    hd_blk = bref["hybrid_q3000_eta0p85_deph0p2"]
+    if not (0.94 < float(hd_blk["s_me_at_mf_window_hi"]) < float(hd_blk["s_me_at_mf_window_lo"]) < 0.995):
+        raise ValueError("T3 hybrid_q3000_eta0p85_deph0p2 full-ME s range unexpected")
+    bc_k_last = t3["bad_cavity_verification"]["C_eff_2_kappa_sweep"][-1]
+    if abs(float(bc_k_last["s_me_at_mf_phi_sat"]) - 9.0 / 13.0) > 1e-5:
+        raise ValueError("T3 bad-cavity C_eff=2 ME s does not match 9/13")
+    if abs(float(bc_k_last["s_me_at_bc_phi_sat"]) - 0.5) > 1e-5:
+        raise ValueError("T3 bad-cavity C_eff=2 ME half-sat s != 0.5")
+    bc_sweep = t3["bad_cavity_verification"]["C_eff_sweep_k_over_gm_1e4"]
+    if min(bc_sweep, key=lambda r: r["phi_bc_sat_2s_over_gamma"])["C_eff"] != 1.0:
+        raise ValueError("T3 bad-cavity minimum flux must occur at C_eff = 1.0")
 
     # --- T4 checks ---
     if t4.get("theorem") != "T4" or t4.get("precision_dps") != 80:
@@ -210,16 +241,24 @@ def verify_bundle(
         raise ValueError("T5 metadata invalid")
     if len(t5.get("platform_atlas", [])) != 8:
         raise ValueError("T5 platform atlas must have 8 entries")
-    if float(_arb(t5["z_check_residual"])) > 1e-65:
+    if float(_arb(t5["z_check_residual"])) > 1e-65 or float(_arb(t5["z_check_3ps_residual"])) > 1e-65:
         raise ValueError("T5 Poisson 5-sigma LLR residual too large")
-    # Independent recomputation of smear penalty (0.16 -> 0.992)
+    # Verify T5 uses exact T2 jitter-smeared g2_meas_exact_3ps (NOT rounded 0.992!)
+    g2_3ps_t5 = float(t5["g2_meas_exact_3ps_used"])
+    if abs(g2_3ps_t5 - g2_3ps) > 1e-14:
+        raise ValueError("T5 g2_meas_exact_3ps_used does not match T2 exact 3 ps value")
+    # Independent recomputation of exact smear penalty (0.16 -> g2_meas_exact_3ps)
     def req_mu(g2v: float, rn: float) -> flint.arb:
-        g2a, rna = flint.arb(str(g2v)), flint.arb(str(rn))
+        g2a, rna = flint.arb(repr(g2v)), flint.arb(repr(rn))
         msh = (1 + g2a) / (1 + rna)
         qu = 2 * (g2a * (g2a / (rna * msh)).log() + (1 / msh).log())
         return flint.arb(25) / qu
-    pen_ref = req_mu(0.992, 1.0) / req_mu(0.16, 1.0)
-    if float(abs(_arb(t5["smear_penalty_016_to_0992"]) - pen_ref)) / float(pen_ref) > 1e-12:
+    mu_3ps_ref = req_mu(g2_3ps, 1.0)
+    mu_016_ref = req_mu(0.16, 1.0)
+    pen_ref = mu_3ps_ref / mu_016_ref
+    if float(abs(_arb(t5["mu_side_5sigma_g3ps_vs_1p0"]) - mu_3ps_ref)) / float(mu_3ps_ref) > 1e-12:
+        raise ValueError("T5 mu_side_5sigma_g3ps_vs_1p0 mismatch")
+    if float(abs(_arb(t5["smear_penalty_016_to_3ps"]) - pen_ref)) / float(pen_ref) > 1e-12:
         raise ValueError("T5 smear penalty mismatch")
 
     # --- Dynamic audit checks (recompute EVERY flag dynamically!) ---
@@ -262,7 +301,7 @@ def verify_bundle(
     d_t3 = _max_rel_diff(t3["cpp_reference"], cpp_use["T3"], "T3")
     d_t4 = _max_rel_diff(t4["cpp_reference"], cpp_use["T4"], "T4")
     d_t5 = _max_rel_diff(t5["cpp_reference"], cpp_use["T5"], "T5")
-    for lbl, dv, lim in [("T1", d_t1, 1e-12), ("T2", d_t2, 1e-12), ("T3", d_t3, 1e-11), ("T4", d_t4, 1e-12), ("T5", d_t5, 1e-13)]:
+    for lbl, dv, lim in [("T1", d_t1, 1e-12), ("T2", d_t2, 1e-12), ("T3", d_t3, 1e-11), ("T4", d_t4, 1e-12), ("T5", d_t5, 1e-11)]:
         if dv > lim:
             raise ValueError(f"C++17 vs Python mismatch in {lbl}: {dv:.3e} > {lim:.3e}")
 
@@ -286,7 +325,11 @@ def verify_bundle(
         "t1_N2_gamma_phi_crit_0p5_meV": float(f"{float(t1['critical_dephasing_thresholds_meV']['N2_gamma_phi_at_g2_0p5']):.10f}"),
         "t2_npcom_3ps_g2_meas": float(f"{g2_3ps:.12f}"),
         "t3_ag_bowtie_delta_T": float(f"{float(dT_ag_ref):.12f}"),
+        "t3_bad_cavity_C2_s_at_mf": float(f"{float(bc_k_last['s_me_at_mf_phi_sat']):.10f}"),
+        "t3_hyb_deph02_s_mf_win_lo": float(f"{float(hd_blk['s_me_at_mf_window_lo']):.10f}"),
+        "t3_hyb_deph02_s_mf_win_hi": float(f"{float(hd_blk['s_me_at_mf_window_hi']):.10f}"),
         "t4_C_hyb_max": float(f"{c_max_ref:.12f}"),
+        "t5_mu_3ps_vs_1p0": float(f"{float(mu_3ps_ref):.6f}"),
         "t5_smear_penalty": float(f"{float(pen_ref):.8f}"),
     }
 

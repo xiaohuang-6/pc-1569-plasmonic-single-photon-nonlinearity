@@ -3,9 +3,9 @@
 // Implements:
 //   T1: Exact O(E^1..E^4) perturbative Lindblad superoperator solver (no truncation drift, no E^4 cancellation)
 //   T2: Exact QRT g^(2)(tau), Lyapunov jitter integral J, and 64-pt composite Gauss-Legendre IRF convolution
-//   T3: Exact Maxwell-Bloch saturation bisection, Ohmic-loss ceiling, and single-photon phase shift
+//   T3: Exact single-emitter Jaynes-Cummings Lindblad master equation, bad-cavity check, Ohmic-loss ceiling, and phase shift
 //   T4: Exact 3-body (dielectric, plasmon, emitter) perturbative Lindblad g^(2)(0) + complex-QNM phase check
-//   T5: Exact Poisson profile-likelihood-ratio 5-sigma side-count solver & physical SI checks
+//   T5: Exact Poisson profile-likelihood-ratio 5-sigma side-count solver using live T2 g2_meas_3ps & SI checks
 
 #include <algorithm>
 #include <cmath>
@@ -403,20 +403,72 @@ static double jitter_integral_J(double g, double kappa, double gamma_e) {
     return 2.0 * (-2.0 * int_r1 - int_r1_sq);
 }
 
-static std::pair<double, double> mb_sat_2s(double g, double kappa, double kr, double gamma_e, double phi_over_gm) {
-    double eta_r = kr / kappa;
-    double gp = 0.5 * gamma_e;
-    double c_eff = 2.0 * g * g / (kappa * gp);
-    double rhs = (0.5 * kr) * (phi_over_gm * gamma_e) * (16.0 * g * g) / (kappa * kappa * gamma_e * gp);
-    double lo = 1e-15, hi = 1.0;
-    for (int it = 0; it < 120; ++it) {
-        double mid = std::sqrt(lo * hi);
-        double lhs = (1.0 + c_eff * mid) * (1.0 + c_eff * mid) * (1.0 - mid) / mid;
-        if (lhs > rhs) lo = mid; else hi = mid;
+struct JCMeResult {
+    double s;
+    double n_b;
+    double T_tot;
+    double T_coh;
+    double p_tail;
+};
+
+static JCMeResult solve_jc_me_cpp(
+    double g, double kappa, double kr, double gamma_e, double gamma_phi,
+    double phi_over_gm, bool two_sided, int n_max
+) {
+    double k_in = two_sided ? 0.5 * kr : kr;
+    double k_out = two_sided ? 0.5 * kr : kr;
+    double phi_in = phi_over_gm * gamma_e;
+    double drive = std::sqrt(k_in * phi_in);
+    int nb = n_max + 1;
+    int dim = 2 * nb;  // |n, g> = n, |n, e> = nb + n
+
+    Mat H(dim * dim, cd(0.0, 0.0));
+    Mat b(dim * dim, cd(0.0, 0.0));
+    Mat sm(dim * dim, cd(0.0, 0.0));
+    for (int n = 0; n < nb; ++n) {
+        if (n > 0) {
+            double sq = std::sqrt(static_cast<double>(n));
+            b[(n - 1) * dim + n] = sq;
+            b[(nb + n - 1) * dim + (nb + n)] = sq;
+        }
+        sm[n * dim + (nb + n)] = 1.0;
     }
-    double s = std::sqrt(lo * hi);
-    double amp = eta_r / (1.0 + c_eff * s);
-    return {s, amp * amp};
+    Mat bd = mat_dag(b, dim);
+    Mat sp = mat_dag(sm, dim);
+    Mat bd_sm = mat_mul(bd, sm, dim);
+    Mat b_sp = mat_mul(b, sp, dim);
+    Mat ne_op = mat_mul(sp, sm, dim);
+    for (int i = 0; i < dim * dim; ++i) {
+        H[i] = -g * (bd_sm[i] + b_sp[i]) + cd(0.0, drive) * (bd[i] - b[i]);
+    }
+    std::vector<Mat> c_ops;
+    Mat cb = b; for (auto& x : cb) x *= std::sqrt(kappa); c_ops.push_back(cb);
+    Mat cs = sm; for (auto& x : cs) x *= std::sqrt(gamma_e); c_ops.push_back(cs);
+    if (gamma_phi > 0.0) {
+        Mat cp = ne_op; for (auto& x : cp) x *= std::sqrt(2.0 * gamma_phi);
+        c_ops.push_back(cp);
+    }
+    int N = dim * dim;
+    Mat L = build_superop(dim, H, c_ops);
+    for (int j = 0; j < N; ++j) L[j] = cd(0.0, 0.0);
+    for (int i = 0; i < dim; ++i) L[i * dim + i] = cd(1.0, 0.0);
+    std::vector<cd> rhs(N, cd(0.0, 0.0));
+    rhs[0] = cd(1.0, 0.0);
+    auto rho = LUSolver(N, L).solve(rhs);
+
+    double n_b = 0.0, n_e = 0.0;
+    cd b_avg(0.0, 0.0);
+    for (int n = 0; n < nb; ++n) {
+        n_b += static_cast<double>(n) * (rho[n * dim + n].real() + rho[(nb + n) * dim + (nb + n)].real());
+        n_e += rho[(nb + n) * dim + (nb + n)].real();
+        if (n > 0) {
+            double sq = std::sqrt(static_cast<double>(n));
+            b_avg += sq * (rho[n * dim + (n - 1)] + rho[(nb + n) * dim + (nb + n - 1)]);
+        }
+    }
+    double p_tail = rho[n_max * dim + n_max].real() + rho[(nb + n_max) * dim + (nb + n_max)].real();
+    if (p_tail > 1e-7) throw std::runtime_error("C++17 JC ME Fock tail unconverged");
+    return {1.0 - 2.0 * n_e, n_b, k_out * n_b / phi_in, k_out * std::norm(b_avg) / phi_in, p_tail};
 }
 
 static double max_phase_deg(double g, double kappa, double kr, double gamma_e, double gphi) {
@@ -480,9 +532,13 @@ int main() {
 
     double ce_ag = 4.0 * 45.0 * 45.0 / (200.0 * 25.0);
     double t3_ag_dT = 0.4513 * 0.4513 * (1.0 - 1.0 / ((1.0 + ce_ag) * (1.0 + ce_ag)));
-    double t3_ag_ps1 = (1.0 + 0.5 * ce_ag) * (1.0 + 0.5 * ce_ag) / (8.0 * 0.4513 * ce_ag);
+    double t3_ag_bc_ps1 = (1.0 + ce_ag) * (1.0 + ce_ag) / (8.0 * 0.4513 * ce_ag);
+    double t3_ag_mf_ps2 = (1.0 + 0.5 * ce_ag) * (1.0 + 0.5 * ce_ag) / (4.0 * 0.4513 * ce_ag);
     double t3_ag_ph = max_phase_deg(45.0, 200.0, 200.0 * 0.4513, 25.0, 0.0);
-    auto [t3_hyb_s1, t3_hyb_T1] = mb_sat_2s(2.0, 0.5, 0.425, 0.05, 1.0);
+    auto t3_ag_me = solve_jc_me_cpp(45.0, 200.0, 200.0 * 0.4513, 25.0, 0.0, t3_ag_mf_ps2, true, 9);
+    double g_bc_c2 = std::sqrt(2000.0 * 0.2 / 2.0);
+    auto t3_bc_c2_me = solve_jc_me_cpp(g_bc_c2, 2000.0, 1000.0, 0.2, 0.0, 1.0, true, 5);
+    auto t3_hyb_d_me = solve_jc_me_cpp(2.0, 0.5, 0.425, 0.05, 0.2, 3.0, true, 11);
     double t3_hyb_ph = max_phase_deg(2.0, 0.5, 0.425, 0.05, 0.0);
 
     double J_v = 10.0, gp_v = 40.0, kd_v = 0.5, kp_v = 200.0, gm0_v = 0.1;
@@ -501,8 +557,8 @@ int main() {
 
     double t5_mu_016_050 = req_side_counts(0.16, 0.50, 5.0);
     double t5_mu_016_100 = req_side_counts(0.16, 1.00, 5.0);
-    double t5_mu_0992_100 = req_side_counts(0.992, 1.00, 5.0);
-    double t5_penalty = t5_mu_0992_100 / t5_mu_016_100;
+    double t5_mu_3ps_100 = req_side_counts(t2_npcom_3ps, 1.00, 5.0);
+    double t5_penalty = t5_mu_3ps_100 / t5_mu_016_100;
     double t5_g0_jagg = 33.6 * DEBYE_C_M * 60e6 / E_CHG * 1000.0;
     double omega_690 = 2.0 * PI * C_LIGHT / 690e-9;
     double t5_veff_ratio = (HBAR_SI * omega_690 / (2.0 * EPS0 * 60e6 * 60e6) * 1e27) / 55.0;
@@ -528,10 +584,13 @@ int main() {
     std::cout << "  },\n";
     std::cout << "  \"T3\": {\n";
     std::cout << "    \"ag_bowtie_delta_T\": " << t3_ag_dT << ",\n";
-    std::cout << "    \"ag_bowtie_phi_sat_1s_over_gamma\": " << t3_ag_ps1 << ",\n";
+    std::cout << "    \"ag_bowtie_bc_phi_sat_1s_over_gamma\": " << t3_ag_bc_ps1 << ",\n";
     std::cout << "    \"ag_bowtie_max_phase_deg\": " << t3_ag_ph << ",\n";
-    std::cout << "    \"hybrid_q3000_T_at_phi1\": " << t3_hyb_T1 << ",\n";
-    std::cout << "    \"hybrid_q3000_s_at_phi1\": " << t3_hyb_s1 << ",\n";
+    std::cout << "    \"ag_bowtie_me_s_at_mf_phi_sat\": " << t3_ag_me.s << ",\n";
+    std::cout << "    \"bad_cavity_C2_me_s_at_mf_phi_sat\": " << t3_bc_c2_me.s << ",\n";
+    std::cout << "    \"hyb_deph0p2_me_s_at_phi3\": " << t3_hyb_d_me.s << ",\n";
+    std::cout << "    \"hyb_deph0p2_me_T_tot_at_phi3\": " << t3_hyb_d_me.T_tot << ",\n";
+    std::cout << "    \"hyb_deph0p2_me_T_coh_at_phi3\": " << t3_hyb_d_me.T_coh << ",\n";
     std::cout << "    \"hybrid_q3000_max_phase_deg\": " << t3_hyb_ph << "\n";
     std::cout << "  },\n";
     std::cout << "  \"T4\": {\n";
@@ -544,7 +603,7 @@ int main() {
     std::cout << "  \"T5\": {\n";
     std::cout << "    \"mu_side_5sigma_g016_vs_050\": " << t5_mu_016_050 << ",\n";
     std::cout << "    \"mu_side_5sigma_g016_vs_100\": " << t5_mu_016_100 << ",\n";
-    std::cout << "    \"mu_side_5sigma_g0992_vs_100\": " << t5_mu_0992_100 << ",\n";
+    std::cout << "    \"mu_side_5sigma_g3ps_vs_100\": " << t5_mu_3ps_100 << ",\n";
     std::cout << "    \"smear_penalty_ratio\": " << t5_penalty << ",\n";
     std::cout << "    \"g0_jagg_calc_meV\": " << t5_g0_jagg << ",\n";
     std::cout << "    \"V_eff_ratio_n1\": " << t5_veff_ratio << "\n";

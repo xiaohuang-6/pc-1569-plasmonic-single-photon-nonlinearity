@@ -4,9 +4,13 @@
     "g0_jagg_calc_meV": "41.9719774742061625048016",
     "mu_side_5sigma_g016_vs_050": "107.886192244696721486592",
     "mu_side_5sigma_g016_vs_100": "36.9090322140878056140831",
-    "mu_side_5sigma_g0992_vs_100": "778122.908291994209242026",
-    "smear_penalty_ratio": "21082.1812877280628707369"
+    "mu_side_5sigma_g3ps_vs_100": "622562.053137435813435374",
+    "smear_penalty_ratio": "16867.4716130814763587655"
   },
+  "g2_meas_exact_3ps_used": "0.9910583031836704",
+  "mu_side_5sigma_g00908_vs_1p0": "28.193885405360",
+  "mu_side_5sigma_g016_vs_1p0": "36.909032214088",
+  "mu_side_5sigma_g3ps_vs_1p0": "622562.05313744",
   "npcom_2511_13236_arb_checks": {
     "E_vac_55nm3_n1_MVm": "543.67969450349",
     "E_vac_55nm3_n1p5_MVm": "362.45312966899",
@@ -244,11 +248,21 @@
       "g2_meas": 0.99,
       "mu_side_5sigma_vs_0p5": null,
       "mu_side_5sigma_vs_1p0": "497497.90618532"
+    },
+    {
+      "T_5sigma_vs_1p0_bright_s": "12451.2410627",
+      "T_5sigma_vs_1p0_hybrid_s": "6225620.53137",
+      "T_5sigma_vs_1p0_low_plasmonic_s": "62256205313.7",
+      "g2_meas": 0.9910583031836704,
+      "mu_side_5sigma_vs_0p5": null,
+      "mu_side_5sigma_vs_1p0": "622562.05313744"
     }
   ],
   "precision_dps": 80,
-  "smear_penalty_016_to_0992": "21082.181287728",
+  "smear_penalty_00908_to_3ps": "22081.456464283",
+  "smear_penalty_016_to_3ps": "16867.471613081",
   "theorem": "T5",
   "title": "Certified 80-dps feasibility atlas across 8 real platforms and exact Poisson HBT 5-sigma integration-time bound",
+  "z_check_3ps_residual": "0e-69",
   "z_check_residual": "0e-78"
 }

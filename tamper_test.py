@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""28 adversarial math/code, manifest SHA-256, and optimization-flag tamper tests for PC-1569."""
+"""34 adversarial math/code, manifest SHA-256, and optimization-flag tamper tests for PC-1569."""
 from __future__ import annotations
 
 import copy
@@ -56,11 +56,15 @@ def main() -> None:
     add_mut("t2_npcom_3ps_unphysical", lambda b: b[1]["npcom_3ps_jitter"].update(g2_meas_exact_3ps=0.16))
     add_mut("t2_missing_benchmark", lambda b: b[1]["benchmarks"].pop())
 
-    # T3 tampers (4)
-    add_mut("t3_wrong_opt_ceff", lambda b: b[2]["symbolic_results"].update(phi_sat_min_C_eff=1))
+    # T3 tampers (8 — includes full-ME monotonicity and bad-cavity C_eff=1 / s=9/13 regressions)
+    add_mut("t3_wrong_bad_cav_opt_ceff", lambda b: b[2]["symbolic_results"]["single_emitter_bad_cavity"].update(phi_sat_min_C_eff_gp0=2))
+    add_mut("t3_wrong_bad_cav_s_c2", lambda b: b[2]["symbolic_results"]["single_emitter_bad_cavity"].update(s_at_mf_phi_sat_C2_gp0_float=0.5))
     add_mut("t3_ag_deltaT_perturbed", lambda b: b[2]["ag_bowtie_arb"].update(delta_T="0.99"))
-    add_mut("t3_ag_phisat_perturbed", lambda b: b[2]["ag_bowtie_arb"].update(phi_sat_1s_over_gamma="0.1"))
+    add_mut("t3_ag_bc_phisat_perturbed", lambda b: b[2]["ag_bowtie_arb"].update(bad_cavity_phi_sat_1s_over_gamma="0.1"))
     add_mut("t3_ag_phase_violates_nogo", lambda b: [r.update(max_single_photon_phase_deg=180.0) for r in b[2]["benchmarks"] if r["name"] == "ag_bowtie_3nm_rousseaux18"])
+    add_mut("t3_single_emitter_bistab_true", lambda b: b[2]["benchmarks"][9].update(single_emitter_bistability=True))
+    add_mut("t3_hyb_deph02_nonmonotonic", lambda b: b[2]["full_me_bistability_refutation"]["hybrid_q3000_eta0p85_deph0p2"]["sweep"][5].update(s_me=0.999))
+    add_mut("t3_bad_cav_sweep_min_wrong", lambda b: b[2]["bad_cavity_verification"]["C_eff_sweep_k_over_gm_1e4"][3].update(phi_bc_sat_2s_over_gamma=0.1))
 
     # T4 tampers (4)
     add_mut("t4_j0_limit_broken", lambda b: b[3].update(j0_decoupled_g2_check=0.5))
@@ -68,10 +72,12 @@ def main() -> None:
     add_mut("t4_dpd_star_perturbed", lambda b: b[3]["detuning_scan_optimal"].update(delta_pd_star_meV=100.0))
     add_mut("t4_cryo_g2_broken", lambda b: [d.update(g2_a_0_res=0.8) for d in b[3]["hybrid_designs"] if d["label"] == "hybrid_cryo_optimal"])
 
-    # T5 tampers (3)
+    # T5 tampers (5 — includes exact 0.991058 vs stale 0.992 regressions)
     add_mut("t5_atlas_truncated", lambda b: b[4]["platform_atlas"].pop())
     add_mut("t5_z_residual_inflated", lambda b: b[4].update(z_check_residual="1e-5"))
-    add_mut("t5_smear_penalty_perturbed", lambda b: b[4].update(smear_penalty_016_to_0992="10.0"))
+    add_mut("t5_stale_0992_g2_used", lambda b: b[4].update(g2_meas_exact_3ps_used="0.992"))
+    add_mut("t5_stale_mu_778123", lambda b: b[4].update(mu_side_5sigma_g3ps_vs_1p0="778122.90829199"))
+    add_mut("t5_stale_penalty_21082", lambda b: b[4].update(smear_penalty_016_to_3ps="21082.181287728"))
 
     # Audit tampers (3)
     add_mut("audit_hardcoded_unflag", lambda b: b[5]["checked_by_calculation"][3].update(flagged=False))
