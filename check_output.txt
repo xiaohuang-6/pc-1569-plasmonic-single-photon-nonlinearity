@@ -1,0 +1,21 @@
+PC-1569 VERIFICATION PASSED
+  audit_checked: 13
+  audit_flagged: 8
+  audit_manual: 18
+  cpp_max_rel_T1: 8.783e-14
+  cpp_max_rel_T2: 4.984e-15
+  cpp_max_rel_T3: 0.0
+  cpp_max_rel_T4: 1.567e-14
+  cpp_max_rel_T5: 5.695e-15
+  manifest_files: 22
+  problem: PC-001569
+  scope: partial result
+  t1_N1_g2_0: 0.090847728589
+  t1_N2_g2_0: 0.058147718167
+  t1_N2_gamma_phi_crit_0p5_meV: 1.5785094458
+  t1_N2_hwhm_g2_0: 0.855492785417
+  t2_npcom_3ps_g2_meas: 0.991058303184
+  t3_ag_bowtie_delta_T: 0.174000970054
+  t4_C_hyb_max: 3.235966347957
+  t5_smear_penalty: 21082.18128773
+SUMMARY_JSON={"audit_checked": 13, "audit_flagged": 8, "audit_manual": 18, "cpp_max_rel_T1": 8.783e-14, "cpp_max_rel_T2": 4.984e-15, "cpp_max_rel_T3": 0.0, "cpp_max_rel_T4": 1.567e-14, "cpp_max_rel_T5": 5.695e-15, "manifest_files": 22, "problem": "PC-001569", "scope": "partial result", "t1_N1_g2_0": 0.090847728589, "t1_N2_g2_0": 0.058147718167, "t1_N2_gamma_phi_crit_0p5_meV": 1.5785094458, "t1_N2_hwhm_g2_0": 0.855492785417, "t2_npcom_3ps_g2_meas": 0.991058303184, "t3_ag_bowtie_delta_T": 0.174000970054, "t4_C_hyb_max": 3.235966347957, "t5_smear_penalty": 21082.18128773}

@@ -1,0 +1,285 @@
+{
+  "checked_by_calculation": [
+    {
+      "category": "checked_by_calculation",
+      "claim": "In-plane MoS2 A-exciton single-emitter coupling g0 = mu * E_vac (7.36 D, 19 MV/m)",
+      "computed_value": 2.9113895486076,
+      "flagged": false,
+      "id": "AUD-01",
+      "note": "Exact SI unit conversion agrees within 0.4%.",
+      "printed_value": 2.9,
+      "rel_diff": 0.003927430554344865,
+      "source": "arXiv:2511.13236v1 p. 15 Fig. 4b",
+      "tol": 0.02
+    },
+    {
+      "category": "checked_by_calculation",
+      "claim": "Out-of-plane J-aggregate single-emitter coupling g0 = mu * E_vac (33.6 D, 60 MV/m)",
+      "computed_value": 41.971977474206,
+      "flagged": false,
+      "id": "AUD-02",
+      "note": "Exact SI unit conversion gives 41.97 meV (0.65% above printed 41.7 meV).",
+      "printed_value": 41.7,
+      "rel_diff": 0.0065222415876737844,
+      "source": "arXiv:2511.13236v1 p. 15 Fig. 4c",
+      "tol": 0.02
+    },
+    {
+      "category": "checked_by_calculation",
+      "claim": "Consistency of reported V_m = 55 nm^3 with Fig. 4c |E_vac^out| = 60 MV/m (vacuum, 690 nm)",
+      "computed_value": 4515.9218227354,
+      "flagged": true,
+      "id": "AUD-03",
+      "note": "FLAG: 60 MV/m corresponds to V_eff = 4516 nm^3 in vacuum (82.1x above 55 nm^3; 2007 nm^3 / 36.5x at n=1.5), reflecting evaluation at the 7-seed emitter plane rather than the 0.8 nm single-seed gap apex.",
+      "printed_value": 55.0,
+      "rel_diff": 81.10766950428001,
+      "source": "arXiv:2511.13236v1 p. 4 vs p. 15",
+      "tol": 0.25
+    },
+    {
+      "category": "checked_by_calculation",
+      "claim": "Two-exciton resonant weak-drive g^(2)(0) with kappa = 310 meV, gamma = 25 meV, g = 41.7 meV (gamma_phi = 0)",
+      "computed_value": 0.058147718166768475,
+      "flagged": true,
+      "id": "AUD-04",
+      "note": "FLAG: Exact weak-drive N=2 Lindblad gives 0.058148 (not 0.16); reaching 0.16 requires ~0.31 meV pure dephasing, ~32 meV drive, or slight detuning/truncation. Note Fig. 4d1 curve shape matches FWHM rates (kappa=310, gamma=25).",
+      "printed_value": 0.16,
+      "rel_diff": 0.636576761457697,
+      "source": "arXiv:2511.13236v1 p. 4, p. 18 Fig. 4d2",
+      "tol": 0.1
+    },
+    {
+      "category": "checked_by_calculation",
+      "claim": "HWHM convention check: if Gamma_c=310, Gamma_0=25 meant HWHM (kappa=620, gamma=50 meV)",
+      "computed_value": 0.855492785417414,
+      "flagged": true,
+      "id": "AUD-05",
+      "note": "FLAG: Consistent HWHM->Lindblad factor-of-2 gives g^(2)(0) = 0.8555 (no single-photon blockade below 0.5). Text should state explicitly whether Gamma_c, Gamma_0 in Eq. (1) are HWHM or FWHM.",
+      "printed_value": 0.16,
+      "rel_diff": 4.346829908858838,
+      "source": "arXiv:2511.13236v1 Eq. (1) vs p. 17",
+      "tol": 0.1
+    },
+    {
+      "abs_diff": 0.08753895171076476,
+      "category": "checked_by_calculation",
+      "claim": "Survival of antibunching g^(2)(0) < 0.5 under pure dephasing vs room-temperature k_B T = 25.7 meV",
+      "computed_value": 0.5875389517107648,
+      "flagged": true,
+      "id": "AUD-06",
+      "note": "FLAG: Even gamma_phi = 2.0 meV (<< 25.7 meV k_B T) destroys blockade (g^(2)(0) = 0.5875 > 0.5); exact threshold is gamma_phi = 1.5785 meV (N=2).",
+      "printed_value": 0.5,
+      "source": "arXiv:2511.13236v1 p. 17 (room temperature)",
+      "tol": 0.0
+    },
+    {
+      "category": "checked_by_calculation",
+      "claim": "Wording check: 'exceeds twice the sum of the FWHM of two bare modes' (Omega1=208 meV vs 2*(Gamma_c+Gamma_A)=408 meV)",
+      "computed_value": 1.01960784313726,
+      "flagged": true,
+      "id": "AUD-07",
+      "note": "FLAG: Omega1/(Gamma_c+Gamma_A) = 208/204 = 1.0196 (matches abstract '1.02'), so Omega1 is 1.02x the SUM (= 2.04x the AVERAGE), NOT > 2x the sum (which would require > 408 meV). Also note Fig. 4 uses Gamma_c = 310 meV (208/310 = 0.671).",
+      "printed_value": 2.0,
+      "rel_diff": 0.49019607843137003,
+      "source": "arXiv:2511.13236v1 p. 11",
+      "tol": 0.1
+    },
+    {
+      "category": "checked_by_calculation",
+      "claim": "CW Gaussian-IRF HBT g^(2)_meas(0) at sigma_t = 3 ps SNSPD jitter vs reported g^(2)(0) = 0.16",
+      "computed_value": 0.9910583031836704,
+      "flagged": true,
+      "id": "AUD-08",
+      "note": "FLAG: At kappa = 310 meV (tau_c = 2.12 fs), 3 ps SNSPD jitter smears ideal g^(2)(0) = 0.0908 (N=1) up to 0.991058, demanding ultrafast pulsed excitation (tau_p << 20 fs) or hybrid cavity narrowing.",
+      "printed_value": 0.16,
+      "rel_diff": 5.19411439489794,
+      "source": "arXiv:2511.13236v1 p. 18 (CW HBT measurability)",
+      "tol": 0.1
+    },
+    {
+      "category": "checked_by_calculation",
+      "claim": "Mode volume ratio V_m / lambda_0^3 for V_m = 55 nm^3 at lambda_0 = 700 nm",
+      "computed_value": 1.6034985422741e-07,
+      "flagged": false,
+      "id": "AUD-09",
+      "note": "Exact ratio 55 / 700^3 = 1.6035e-7 matches printed 1.6e-7.",
+      "printed_value": 1.6e-07,
+      "rel_diff": 0.0021865889213125147,
+      "source": "arXiv:2511.13236v1 p. 4",
+      "tol": 0.05
+    },
+    {
+      "category": "checked_by_calculation",
+      "claim": "Bare SiN WGM Purcell factor 3/(4 pi^2) * Q / V_eff (Q = 7.28e4, V_eff = 22.8 lambda^3)",
+      "computed_value": 242.637571354,
+      "flagged": false,
+      "id": "AUD-10",
+      "note": "Exact Purcell formula yields 242.6 vs printed 242 (0.25% agreement).",
+      "printed_value": 242.0,
+      "rel_diff": 0.0026345923719007765,
+      "source": "arXiv:1605.04181v1 p. 7 (Doeleman et al.)",
+      "tol": 0.02
+    },
+    {
+      "category": "checked_by_calculation",
+      "claim": "Hybrid detuned FP-nanocone Purcell factor 3/(4 pi^2) * Q_hyb / V_hyb (Q=150, V=3.6e-3 lambda^3)",
+      "computed_value": 3166.28698882,
+      "flagged": false,
+      "id": "AUD-11",
+      "note": "Exact formula yields 3166 vs approximate '~3e3' printed LDOS enhancement (5.5% agreement).",
+      "printed_value": 3000.0,
+      "rel_diff": 0.05542899627333327,
+      "source": "arXiv:1705.04532v2 p. 4 (Gurlek et al.)",
+      "tol": 0.08
+    },
+    {
+      "category": "checked_by_calculation",
+      "claim": "Ag bowtie 3 nm gap single-photon resonant phase shift vs ideal pi (180 deg) under eta_r = 0.4513",
+      "computed_value": 82.28200777353757,
+      "flagged": true,
+      "id": "AUD-12",
+      "note": "FLAG: Because eta_r = 0.4513 < 0.5 (Ohmic-loss dominated), Theorem 3 proves resonant phase shift collapses to 0 and even optimal detuned shift is only 82.28 deg.",
+      "printed_value": 180.0,
+      "rel_diff": 0.5428777345914579,
+      "source": "arXiv:1803.04941v1 Table I & T3 (Rousseaux et al.)",
+      "tol": 0.1
+    },
+    {
+      "abs_diff": 1.0,
+      "category": "checked_by_calculation",
+      "claim": "Publication year of Kala et al. in ACS Nano (19, 14557-14578) vs card label 'ACS Nano, 2024'",
+      "computed_value": 2025.0,
+      "flagged": true,
+      "id": "AUD-13",
+      "note": "FLAG: arXiv:2411.06630v1 was posted Nov 2024, while Crossref resolves the ACS Nano vol. 19 issue publication to 2025 (online/issue lag).",
+      "printed_value": 2024.0,
+      "source": "PC-1569 card metadata vs Crossref 10.1021/acsnano.4c14992",
+      "tol": 0.0
+    }
+  ],
+  "checked_by_calculation_count": 13,
+  "flagged_count": 8,
+  "flagged_ids": [
+    "AUD-03",
+    "AUD-04",
+    "AUD-05",
+    "AUD-06",
+    "AUD-07",
+    "AUD-08",
+    "AUD-12",
+    "AUD-13"
+  ],
+  "manual_reading_only": [
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-01",
+      "source": "arXiv:2411.06630v1 (Kala et al., ACS Nano 19, 14557-14578, 2025)",
+      "summary": "Card source 1 (68 pp.): p. 25-26 explicitly states no qNLO phenomena have yet been reported in single-emitter strongly coupled plasmonic nanocavities."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-02",
+      "source": "arXiv:2511.13236v1 (Hu et al., Adv. Sci. 13, 10.1002/advs.202523335, 2026)",
+      "summary": "Card source 2 (27 pp., Fig. 4 PNGs inspected): published title replaces 'deterministic' with 'designable'. Also p. 16 announces 'exciton-exciton couplings' not written in H_int; p. 17 omits hbar on Delta_0, Delta_c, E while keeping hbar on g_{i,j}, and renames L_pl to L_c."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-03",
+      "source": "arXiv:0706.4335 (Chang et al., Nat. Phys. 3, 807, 2007)",
+      "summary": "Foundational single-photon transistor proposal using propagating SPPs on metallic nanowires."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-04",
+      "source": "arXiv:1002.4341 (Liew & Savona, PRL 104, 183601, 2010)",
+      "summary": "Foundational unconventional photon blockade proposal in coupled weakly nonlinear modes."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-05",
+      "source": "arXiv:1004.1538 (Ridolfo et al., PRL 2010)",
+      "summary": "QD-MNP hybrid molecule Fano interference & two-photon switch; dipole mu = 33.62 D (r0 = 0.7 nm)."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-06",
+      "source": "arXiv:1007.1605 (Bamba et al., PRA 83, 021802(R), 2011)",
+      "summary": "Analytic destructive-quantum-interference explanation of unconventional photon blockade."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-07",
+      "source": "arXiv:1605.04181 (Doeleman et al., ACS Photonics 2016)",
+      "summary": "Analytical coupled-oscillator model of antenna-cavity hybrids; 914x enhancement vs 242x bare WGM and 360x bare antenna."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-08",
+      "source": "arXiv:1612.02611 (Kongsuwan et al. 2016/2018)",
+      "summary": "Suppressed quenching and Purcell-enhanced single-molecule strong coupling in plasmonic nanogaps."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-09",
+      "source": "arXiv:1705.04532v2 (Gurlek et al., ACS Photonics 2018)",
+      "summary": "Detuned Fabry-Perot cavity suppresses nanoantenna quenching via Fano interference (Q_hyb~150, V_hyb~3.6e-3 lambda^3)."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-10",
+      "source": "arXiv:1709.06484 (Flayac & Savona, PRA 96, 053810, 2017)",
+      "summary": "Comprehensive unconventional photon blockade theory and purity/dephasing constraints."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-11",
+      "source": "arXiv:1802.08607 (Saez-Blazquez et al., PRA 2018) & Optica 4, 1363 (2017)",
+      "summary": "Open plasmonic vs closed dielectric photon statistics; collective strong coupling; gamma_C = 66 ueV microcavity reference."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-12",
+      "source": "arXiv:1803.04941 (Rousseaux et al., 2018)",
+      "summary": "Table I radiative quantum yields for 3 nm gaps: NPoS 0.0015, dimer 0.0026, Au bowtie 0.2796, Ag bowtie 0.4513."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-13",
+      "source": "arXiv:1808.06392 (Franke et al., PRL 122, 213901, 2019)",
+      "summary": "Rigorous quasinormal-mode quantization for open lossy plasmonic and hybrid dielectric-metal cavities."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-14",
+      "source": "arXiv:2008.00349 (Medina et al., PRL 126, 093601, 2021)",
+      "summary": "Few-mode field quantization of arbitrary electromagnetic spectral densities in hybrid plasmonic-photonic structures."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-15",
+      "source": "arXiv:2511.11506 (Dong et al., Nov 2025)",
+      "summary": "Collective enhancement of photon blockade via two-photon interactions."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-16",
+      "source": "arXiv:2512.01303 (Gulucu & Polat, Dec 2025)",
+      "summary": "Fano-interference mode switching in plasmonic toroidal nanoantennae (simulation study, no single-photon experiment)."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-17",
+      "source": "arXiv:2611.28493 (Rema, Rubio Lopez, & Herrera, 24 Nov 2026)",
+      "summary": "Macroscopic QED frequency-comb pulsed coherent control of single-photon emission in broadband plasmonic resonators (theoretical proposal; confirms experimental problem remains open in late Nov 2026)."
+    },
+    {
+      "category": "manual_reading_only",
+      "id": "MAN-18",
+      "source": "Crossref DOIs: 10.1038/nature17974, 10.1038/ncomms11823, 10.1126/sciadv.aav5931, 10.1038/s41467-024-51170-7",
+      "summary": "Verified experimental strong-coupling publications (2016-2024); none reports single-photon g^(2)(0) < 0.5 blockade or single-photon switching in a plasmonic gap cavity."
+    }
+  ],
+  "manual_reading_only_count": 18,
+  "problem": "PC-001569",
+  "schema": "pc-audit/1"
+}
